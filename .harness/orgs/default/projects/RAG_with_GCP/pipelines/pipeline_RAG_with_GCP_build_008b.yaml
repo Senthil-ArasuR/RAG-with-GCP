@@ -1,0 +1,57 @@
+pipeline:
+  id: pipeline_RAG_with_GCP_build_008b
+  name: pipeline_RAG_with_GCP_build_008b
+  stages:
+    - name: Build and Validate
+      id: build_and_validate
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      clone:
+        enabled: true
+      cache:
+        enabled: true
+      steps:
+        - name: Setup Python 3_11
+          id: setup_python_3_11
+          run:
+            shell: bash
+            script: |-
+              set -e
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq software-properties-common
+              sudo add-apt-repository -y ppa:deadsnakes/ppa
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq python3.11 python3.11-venv python3.11-dev
+              sudo apt-get install -y -qq gcc g++ libgomp1
+              python3.11 --version
+        - name: Install Dependencies
+          id: install_dependencies
+          run:
+            shell: bash
+            script: |-
+              set -e
+              python3.11 -m venv /harness/.venv
+              source /harness/.venv/bin/activate
+              python --version
+              pip install --upgrade pip
+              pip install -r requirements.txt
+        - name: Validate Syntax
+          id: validate_syntax
+          run:
+            shell: bash
+            script: |-
+              set -e
+              export CI=true
+              source /harness/.venv/bin/activate
+              python --version
+              echo "Validating Python syntax in app/ directory..."
+              python -m compileall -q app/
+              echo "Validating Python syntax in evals/ directory..."
+              python -m compileall -q evals/
+              echo "Validating Python syntax in ui/ directory..."
+              python -m compileall -q ui/
+              echo "Syntax validation passed"
+  tags:
+    onboarding: "true"
