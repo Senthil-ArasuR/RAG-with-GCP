@@ -1,0 +1,60 @@
+pipeline:
+  id: pipeline_RAG_with_GCP_build_a006
+  name: pipeline_RAG_with_GCP_build_a006
+  stages:
+    - name: Build and Validate
+      id: build_and_validate
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      clone:
+        enabled: true
+      cache:
+        enabled: true
+      steps:
+        - name: Setup Python
+          id: setup_python
+          run:
+            shell: bash
+            script: |-
+              set -e
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq gcc g++ libgomp1
+              wget -q https://www.python.org/ftp/python/3.11.9/Python-3.11.9.tgz -O /tmp/python.tgz
+              tar -xzf /tmp/python.tgz -C /tmp
+              cd /tmp/Python-3.11.9
+              ./configure --enable-optimizations --prefix=/usr/local/python3.11 > /dev/null
+              make -j$(nproc) > /dev/null
+              sudo make install > /dev/null
+              sudo ln -sf /usr/local/python3.11/bin/python3.11 /usr/local/bin/python3
+              sudo ln -sf /usr/local/python3.11/bin/pip3.11 /usr/local/bin/pip3
+              python3 --version
+        - name: Install Dependencies
+          id: install_dependencies
+          run:
+            shell: bash
+            script: |-
+              set -e
+              export PATH="/usr/local/python3.11/bin:$PATH"
+              python3 --version
+              pip3 install --upgrade pip
+              pip3 install -r requirements.txt
+        - name: Validate Syntax
+          id: validate_syntax
+          run:
+            shell: bash
+            script: |-
+              set -e
+              export CI=true
+              export PATH="/usr/local/python3.11/bin:$PATH"
+              python3 --version
+              echo "Validating Python syntax in app/ directory..."
+              python3 -m compileall -q app/
+              echo "Validating Python syntax in evals/ directory..."
+              python3 -m compileall -q evals/
+              echo "Validating Python syntax in ui/ directory..."
+              python3 -m compileall -q ui/
+              echo "Syntax validation passed"
+  tags:
+    onboarding: "true"
